@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>رفقة القرآن</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#faf7ef;--card:#fffefa;--ink:#2b3326;--mute:#6b7361;--ol:#7d8b5a;--old:#55633a;--oll:#e9edda;--gold:#a8864a;--goldl:#f4ecd8;--line:#e6e1d3}
+body{background:var(--bg);color:var(--ink);font-family:'Tajawal',system-ui,sans-serif;margin:0}
+svg.ic{fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+input,textarea,select{background:var(--bg);border:1px solid var(--line);color:var(--ink);border-radius:1rem;padding:.65rem .9rem;width:100%;font:inherit}
+input[type=range]{padding:0}
+@media print{body *{visibility:hidden}#cert,#cert *{visibility:visible}#cert{position:fixed;inset:0;margin:0!important}}
+</style>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script>tailwind.config={theme:{extend:{colors:{bg:'var(--bg)',card:'var(--card)',ink:'var(--ink)',mute:'var(--mute)',ol:'var(--ol)',old:'var(--old)',oll:'var(--oll)',gold:'var(--gold)',goldl:'var(--goldl)',line:'var(--line)'}}}}</script>
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="module">
+import{initializeApp}from"https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import{getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,onAuthStateChanged}from"https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import{getFirestore,doc,getDoc,setDoc,updateDoc,addDoc,collection,onSnapshot,query,where,writeBatch}from"https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+const app=initializeApp({apiKey:"AIzaSyAe4-YqkF44shplk84JmlMl0sgyL83RSOo",authDomain:"rifqat-al-quran-a517a.firebaseapp.com",projectId:"rifqat-al-quran-a517a",storageBucket:"rifqat-al-quran-a517a.firebasestorage.app",messagingSenderId:"692423956099",appId:"1:692423956099:web:641564ecd8204ed85e2db6"});
+const auth=getAuth(app),db=getFirestore(app);
+const{useState,useEffect}=React,html=htm.bind(React.createElement);
+const fmt=n=>Number(n||0).toLocaleString('ar-EG');
+const WK=(()=>{const d=new Date();d.setDate(d.getDate()-(d.getDay()+1)%7);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
+const WA='201033662024';
+const EM={'auth/email-already-in-use':'هذا البريد مسجّل من قبل','auth/weak-password':'كلمة المرور ضعيفة (٦ أحرف على الأقل)','auth/invalid-email':'البريد غير صحيح','auth/invalid-credential':'البريد أو كلمة المرور غير صحيحة','bad-code':'كود الدعوة غير صحيح','permission-denied':'الكود غير صحيح أو ليس لديك صلاحية','need':'أكملي كل الحقول'};
+const em=e=>EM[e.code]||'تعذّر التنفيذ ('+(e.code||e.message)+')';
+const M0={t:false,h:[false,false,false,false,false],s:[false,false],q:0,f:false,sh:false};
+const calc=m=>{const c=(m.t?30:0)+m.h.filter(Boolean).length*10+m.s.filter(Boolean).length*15+m.q,b=(m.f?10:0)+(m.sh?10:0);return{core:c,bonus:b,all:c+b}};
+const wk=b=>(b.weeks||{})[WK]||0;
+const code5=()=>Array.from(crypto.getRandomValues(new Uint8Array(5)),x=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[x%31]).join('');
+const P={home:'M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6',users:'M16 19v-1a4 4 0 00-4-4H7a4 4 0 00-4 4v1M9.5 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM21 19v-1a4 4 0 00-3-3.9M16 4.1a3.5 3.5 0 010 6.8',trophy:'M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0V4zM7 6H4v1a3 3 0 003 3M17 6h3v1a3 3 0 01-3 3',award:'M12 14a6 6 0 100-12 6 6 0 000 12zM8.5 13.5L7 22l5-3 5 3-1.5-8.5',shield:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z',check:'M5 12.5l4.5 4.5L19 7.5',send:'M21 3L10 14M21 3l-7 18-4-7-7-4 18-7z',plus:'M12 5v14M5 12h14'};
+const Ic=({n,s=20})=>html`<svg className="ic" width=${s} height=${s} viewBox="0 0 24 24"><path d=${P[n]}/></svg>`;
+const Card=({children,className=''})=>html`<div className=${'bg-card border border-line rounded-3xl p-5 '+className}>${children}</div>`;
+const Btn=({children,onClick,kind='p',className='',disabled})=>html`<button disabled=${disabled} onClick=${onClick} className=${'rounded-2xl px-5 py-3 font-bold text-sm flex items-center justify-center gap-2 active:scale-95 disabled:opacity-50 '+(kind==='p'?'bg-old text-white':'bg-oll text-old')+' '+className}>${children}</button>`;
+const Seg=({v,set,o})=>html`<div className="flex bg-oll rounded-2xl p-1 text-sm">${o.map(([k,l])=>html`<button key=${k} onClick=${()=>set(k)} className=${'flex-1 rounded-xl py-2 '+(v===k?'bg-card text-old font-bold shadow-sm':'text-mute')}>${l}</button>`)}</div>`;
+const Chk=({on,onClick,label,pts})=>html`<button onClick=${onClick} className=${'flex items-center gap-3 w-full rounded-2xl px-3 py-2.5 text-sm border '+(on?'bg-oll border-ol text-old':'border-line text-mute')}><span className=${'w-6 h-6 rounded-full border flex items-center justify-center '+(on?'bg-ol text-white border-ol':'border-line')}>${on&&html`<${Ic} n="check" s=${14}/>`}</span><span className="flex-1 text-start">${label}</span><b>+${fmt(pts)}</b></button>`;
+const Sec=({t,sub,max,got,children})=>html`<${Card} className="space-y-2"><div className="flex justify-between items-baseline"><p className="font-bold">${t}</p><span className="text-sm text-old font-bold">${fmt(got)} / ${fmt(max)}</span></div><p className="text-xs text-mute">${sub}</p>${children}<//>`;
+function Ring({p}){const c=2*Math.PI*42;return html`<div className="relative w-28 h-28 shrink-0"><svg viewBox="0 0 100 100" className="w-full h-full -rotate-90"><circle cx="50" cy="50" r="42" fill="none" stroke="var(--oll)" strokeWidth="8"/><circle cx="50" cy="50" r="42" fill="none" stroke="var(--ol)" strokeWidth="8" strokeLinecap="round" strokeDasharray=${c} strokeDashoffset=${c*(1-p/100)}/></svg><div className="absolute inset-0 flex items-center justify-center text-xl font-bold text-old">${fmt(p)}٪</div></div>`}
+
+function Auth({adm}){
+const[mode,setMode]=useState('in'),[role,setRole]=useState('s'),[f,setF]=useState({name:'',alias:'',email:'',pw:'',code:'',tname:'',tnick:''}),[err,setErr]=useState(''),[busy,setBusy]=useState(false);
+const set=k=>e=>{setF({...f,[k]:e.target.value});setErr('')};
+const Fld=(k,l,p={})=>html`<div key=${k}><label className="text-sm text-mute">${l}</label><input value=${f[k]} onInput=${set(k)} ...${p}/></div>`;
+const run=async()=>{setBusy(true);setErr('');let cr;try{
+if(mode==='in'){await signInWithEmailAndPassword(auth,f.email.trim(),f.pw)}
+else{
+if(!f.name.trim()||(role==='s'?!f.alias.trim()||!f.code.trim():!f.tname.trim()))throw{code:'need'};
+cr=await createUserWithEmailAndPassword(auth,f.email.trim(),f.pw);const uid=cr.user.uid,code=f.code.trim();
+if(role==='s'){const inv=await getDoc(doc(db,'invites',code));if(!inv.exists()||inv.data().role!=='student')throw{code:'bad-code'};
+await setDoc(doc(db,'users',uid),{name:f.name.trim(),alias:f.alias.trim(),role:'student',teamId:inv.data().teamId,code})}
+else{const b=writeBatch(db);if(adm===false)b.set(doc(db,'config','admin'),{uid});b.set(doc(db,'users',uid),{name:f.name.trim(),alias:'',role:'sup',teamId:'',code});await b.commit();
+const t=await addDoc(collection(db,'teams'),{name:f.tname.trim(),nick:'«'+(f.tnick.trim()||'بلا لقب')+'»',msg:'مرحباً بكنّ في الرفقة 🌿'});await updateDoc(doc(db,'users',uid),{teamId:t.id})}
+}}catch(e){if(cr)await cr.user.delete().catch(()=>{});setErr(em(e))}setBusy(false)};
+return html`<div className="p-6 max-w-md mx-auto space-y-4 pt-10"><div className="text-center"><div className="w-16 h-16 mx-auto rounded-full bg-oll text-old flex items-center justify-center text-3xl font-bold">ر</div><h1 className="text-2xl font-bold mt-3 text-old">رفقة القرآن</h1></div>
+<${Seg} v=${mode} set=${m=>{setMode(m);setErr('')}} o=${[['in','تسجيل الدخول'],['up','حساب جديد']]}/>
+<${Card} className="space-y-3">${mode==='up'&&html`<${Seg} v=${role} set=${setRole} o=${[['s','طالبة'],['m','مشرفة']]}/>`}
+${mode==='up'&&Fld('name','الاسم')}${mode==='up'&&role==='s'&&Fld('alias','لقبك (يظهر في لوحة الشرف بدل اسمك)')}
+${Fld('email','البريد الإلكتروني',{type:'email',dir:'ltr'})}${Fld('pw','كلمة المرور',{type:'password',dir:'ltr'})}
+${mode==='up'&&(role==='s'||adm!==false)&&Fld('code',role==='s'?'كود الدعوة':'كود المشرفة',{dir:'ltr'})}
+${mode==='up'&&role==='m'&&Fld('tname','اسم فريقك')}${mode==='up'&&role==='m'&&Fld('tnick','لقب الفريق')}
+${mode==='up'&&role==='m'&&adm===false&&html`<p className="text-xs text-gold">أنتِ أول مشرفة، فلا تحتاجين كوداً.</p>`}
+${err&&html`<p className="text-sm text-center" style=${{color:'#b4533c'}}>${err}</p>`}<${Btn} onClick=${run} disabled=${busy} className="w-full">${busy?'لحظة…':mode==='in'?'دخول':'إنشاء الحساب'}<//><//>
+<p className="text-xs text-mute text-center">بيانات الفريق مرئية للمشرفة فقط.</p></div>`}
+
+function Pts({m,setM,save,log}){const c=calc(m),up=(k,v)=>setM({...m,[k]:v}),tg=(k,i)=>up(k,m[k].map((x,j)=>j===i?!x:x));
+const H=['الأولى','الثانية','الثالثة','الرابعة','الخامسة'],S=['الإثنين','الأربعاء'];
+return html`<div className="space-y-4"><${Card} className="text-center bg-oll"><p className="text-4xl font-bold text-old">${fmt(c.core)} <span className="text-lg text-mute">/ ١٤٠</span></p><p className="mt-2 inline-block bg-goldl text-gold rounded-full px-4 py-1 text-sm font-bold">بونص الهمة +${fmt(c.bonus)} / ٢٠</p><p className="text-xs text-mute mt-2">${log?(log.approved?'معتمدة من المشرفة ✓':'محفوظة، بانتظار الاعتماد'):'لم تُحفظ بعد'}</p><//>
+<${Sec} t="مسابقة ختمة التلاوة" sub="إتمام ورد التلاوة الأسبوعي" max=${30} got=${m.t?30:0}><${Chk} on=${m.t} onClick=${()=>up('t',!m.t)} label="أتممتُ ورد الأسبوع" pts=${30}/><//>
+<${Sec} t="حضور الحلقات" sub="١٠ نقاط لكل حلقة من الخمس" max=${50} got=${m.h.filter(Boolean).length*10}>${H.map((x,i)=>html`<${Chk} key=${x} on=${m.h[i]} onClick=${()=>tg('h',i)} label=${'الحلقة '+x} pts=${10}/>`)}<//>
+<${Sec} t="التسميع المتقن" sub="١٥ نقطة لكل حلقة تسميع" max=${30} got=${m.s.filter(Boolean).length*15}>${S.map((x,i)=>html`<${Chk} key=${x} on=${m.s[i]} onClick=${()=>tg('s',i)} label=${'تسميع '+x} pts=${15}/>`)}<//>
+<${Sec} t="اختبار المراجعة (السبت)" sub="درجتك في الاختبار الأسبوعي" max=${30} got=${m.q}><input type="range" min="0" max="30" value=${m.q} onInput=${e=>up('q',+e.target.value)}/><p className="text-xs text-mute text-center">${fmt(m.q)} من ٣٠</p><//>
+<${Sec} t="🌟 بونص الهمة" sub="نقاط إضافية" max=${20} got=${c.bonus}><${Chk} on=${m.f} onClick=${()=>up('f',!m.f)} label="صيام الإثنين أو الخميس" pts=${10}/><${Chk} on=${m.sh} onClick=${()=>up('sh',!m.sh)} label="مشاركة فائدة تدبرية أو تطبيق عملي وتشجيع الآخرين" pts=${10}/><//>
+<${Btn} onClick=${save} className="w-full">حفظ نقاط الأسبوع<//></div>`}
+
+function Home({prof,m,log,go,team}){const c=calc(m).all,d=(6-new Date().getDay()+7)%7;
+return html`<div className="space-y-4"><div><h2 className="text-xl font-bold">السلام عليكِ يا ${prof.name} 🌿</h2><p className="text-mute text-sm">${team?team.name+' · '+team.nick:''}</p></div>
+<${Card}><div className="flex items-center gap-4"><${Ring} p=${Math.min(100,Math.round(c/140*100))}/><div className="flex-1"><p className="font-bold">نقاطك هذا الأسبوع</p><p className="text-sm text-mute mb-3">${fmt(c)} من ١٤٠ (+٢٠ بونص)</p><${Btn} onClick=${()=>go('pts')} className="w-full"><${Ic} n="check" s=${18}/>سجّلي ورد الأسبوع<//></div></div><//>
+<${Card} className="bg-goldl"><p className="font-bold">إعلان لوحة الشرف</p><p className="text-sm text-mute">${d===0?'اليوم السبت!':'بعد '+fmt(d)+' '+(d===1?'يوم':'أيام')+' (السبت)'}</p><//></div>`}
+
+function TeamV({team,total}){if(!team)return null;return html`<div className="space-y-4"><${Card} className="text-center"><h2 className="text-xl font-bold">${team.name}</h2><p className="text-gold font-bold">${team.nick}</p><div className="mt-4 bg-oll rounded-2xl py-4"><p className="text-3xl font-bold text-old">${fmt(total)}</p><p className="text-xs text-mute">نقاط الفريق المعتمدة هذا الأسبوع</p></div><//><${Card}><p className="text-xs text-mute mb-2">رسالة المشرفة</p><p className="leading-8">${team.msg}</p><//><p className="text-xs text-mute text-center">أسماء العضوات لا تظهر للفرق الأخرى.</p></div>`}
+
+function Honor({teams,board,uid,tid}){const[tab,setTab]=useState('t'),[per,setPer]=useState('w');
+const bs=Object.entries(board).map(([id,b])=>({id,...b,w:wk(b)})),val=x=>per==='w'?x.w:(x.s||0);
+const list=(tab==='t'?Object.entries(teams).map(([id,t])=>({k:id,a:t.name,b:t.nick,me:id===tid,v:bs.filter(x=>x.teamId===id).reduce((a,x)=>a+val(x),0)})):bs.map(x=>({k:x.id,a:x.alias,b:'',me:x.id===uid,v:val(x)}))).sort((x,y)=>y.v-x.v);
+return html`<div className="space-y-4"><${Seg} v=${tab} set=${setTab} o=${[['t','ترتيب الفرق'],['p','ترتيب الأفراد']]}/><${Seg} v=${per} set=${setPer} o=${[['w','الأسبوعي'],['s','رجب + شعبان']]}/>
+<${Card} className="!p-3 space-y-2">${list.length?list.map((r,i)=>html`<div key=${r.k} className=${'flex items-center gap-3 rounded-2xl px-3 py-3 '+(r.me?'bg-oll':'')}><span className=${'w-9 h-9 rounded-full flex items-center justify-center font-bold text-sm '+(i<3?'bg-goldl text-gold border border-gold':'text-mute border border-line')}>${fmt(i+1)}</span><div className="flex-1"><p className="font-bold">${r.a}${r.me?' · أنتِ':''}</p>${r.b&&html`<p className="text-xs text-mute">${r.b}</p>`}</div><b className="text-old">${fmt(r.v)}</b></div>`):html`<p className="text-center text-mute text-sm py-4">لا توجد نقاط معتمدة بعد.</p>`}<//></div>`}
+
+function Cert({name}){const[nm,setNm]=useState(name),[w,setW]=useState('إتمام حفظ جزء عمّ');
+return html`<div className="space-y-4"><${Card} className="grid gap-3"><div><label className="text-sm text-mute">اسم الطالبة</label><input value=${nm} onInput=${e=>setNm(e.target.value)}/></div><div><label className="text-sm text-mute">سبب الشهادة</label><input value=${w} onInput=${e=>setW(e.target.value)}/></div><${Btn} onClick=${()=>window.print()}>طباعة / حفظ PDF<//><//>
+<div id="cert" className="rounded-3xl p-3" style=${{background:'#fffdf6',color:'#3a3a2a'}}><div className="rounded-2xl text-center px-5 py-10" style=${{border:'1px solid #a8864a',outline:'1px solid #d8c59a',outlineOffset:'-8px'}}><p style=${{color:'#a8864a'}} className="text-sm tracking-widest">رفقة القرآن</p><h2 className="text-3xl font-bold mt-2" style=${{color:'#55633a'}}>شهادة إتمام</h2><div className="mt-2" style=${{color:'#a8864a'}}>— ❖ —</div><p className="mt-5 text-sm">تُمنح هذه الشهادة إلى الطالبة</p><p className="text-2xl font-bold my-3 pb-2 inline-block px-6" style=${{borderBottom:'1px solid #a8864a'}}>${nm||'............'}</p><p className="leading-8 text-sm">قد أتمّت بحمد الله <b>${w}</b><br/>سائلين الله لها القبول والثبات</p><div className="mt-8 text-2xl" style=${{color:'#a8864a'}}>❦</div></div></div></div>`}
+
+function SupDash({team,mem,logs,approve,total}){
+const msg='تقرير '+(team?team.name:'')+' الأسبوعي\nإجمالي النقاط المعتمدة: '+total+'\n\n'+mem.map(u=>u.name+': '+((logs[u.id]||{}).pts||0)+'/160'+((logs[u.id]||{}).approved?' ✓':'')).join('\n');
+return html`<div className="space-y-4"><div><h2 className="text-xl font-bold">لوحة المشرفة 🌿</h2><p className="text-mute text-sm">${team?team.name+' · '+team.nick:''}</p></div>
+<${Card} className="text-center bg-oll"><p className="text-3xl font-bold text-old">${fmt(total)}</p><p className="text-xs text-mute">نقاط الفريق المعتمدة هذا الأسبوع · ${fmt(mem.length)} عضوات</p><//>
+<${Card}><p className="font-bold mb-3">عضوات الفريق <span className="text-xs text-mute font-normal">(الأسماء مرئية لكِ وحدكِ)</span></p><div className="space-y-2">${mem.length?mem.map(u=>{const L=logs[u.id];return html`<div key=${u.id} className="flex items-center gap-2 bg-oll rounded-2xl p-3 text-sm"><div className="flex-1"><p className="font-bold">${u.name} <span className="text-xs text-mute font-normal">(${u.alias})</span></p><p className="text-xs text-mute">${L?fmt(L.pts)+' / ١٦٠ · '+(L.approved?'معتمدة ✓':'بانتظار الاعتماد'):'لم تسجّل بعد'}</p></div>${L&&!L.approved&&html`<${Btn} onClick=${()=>approve(u)} className="!px-3 !py-2">اعتماد<//>`}</div>`}):html`<p className="text-mute text-sm">لا توجد عضوات بعد. أنشئي كود دعوة من «الإدارة».</p>`}</div><//>
+<a href=${'https://wa.me/'+WA+'?text='+encodeURIComponent(msg)} target="_blank" rel="noopener" className="rounded-2xl px-5 py-3 font-bold text-sm flex items-center justify-center gap-2 bg-old text-white"><${Ic} n="send" s=${18}/>إرسال التقرير للمديرة عبر واتساب</a></div>`}
+
+function Manage({team,tid,prof,say}){const[n,setN]=useState(team.name),[k,setK]=useState(team.nick.replace(/[«»]/g,'')),[m,setM]=useState(team.msg),[last,setLast]=useState('');
+const save=async()=>{try{await updateDoc(doc(db,'teams',tid),{name:n,nick:'«'+k+'»',msg:m});say('تم الحفظ')}catch(e){say(em(e))}};
+const gen=async r=>{const c=(r==='sup'?'MSH-':'RAFQA-')+code5();try{await setDoc(doc(db,'invites',c),{role:r,teamId:tid});setLast(c)}catch(e){say(em(e))}};
+return html`<div className="space-y-4"><${Card} className="space-y-3"><p className="font-bold">بيانات الفريق ورسالتك</p><input value=${n} onInput=${e=>setN(e.target.value)} placeholder="اسم الفريق"/><input value=${k} onInput=${e=>setK(e.target.value)} placeholder="لقب الفريق"/><textarea rows="3" value=${m} onInput=${e=>setM(e.target.value)} placeholder="رسالة تحفيزية للفريق"></textarea><${Btn} onClick=${save}>حفظ<//><//>
+<${Card} className="space-y-3"><p className="font-bold">أكواد الدعوة</p><p className="text-xs text-mute">أرسلي الكود للطالبة (مثلاً على واتساب) لتنضم لفريقك.</p><div className="grid grid-cols-2 gap-2"><${Btn} onClick=${()=>gen('student')}><${Ic} n="plus" s=${18}/>كود طالبة<//><${Btn} kind="s" onClick=${()=>gen('sup')}><${Ic} n="plus" s=${18}/>كود مشرفة<//></div>${last&&html`<div className="bg-goldl rounded-2xl p-4 text-center"><p dir="ltr" className="text-2xl font-bold tracking-widest text-gold">${last}</p></div>`}<//></div>`}
+
+function App(){
+const[user,setUser]=useState(undefined),[prof,setProf]=useState(undefined),[adm,setAdm]=useState(null),[teams,setTeams]=useState({}),[board,setBoard]=useState({}),[log,setLog]=useState(null),[m,setM]=useState(M0),[logs,setLogs]=useState({}),[mem,setMem]=useState([]),[scr,setScr]=useState(''),[toast,setToast]=useState('');
+const say=x=>{setToast(x);setTimeout(()=>setToast(''),2500)};
+useEffect(()=>{getDoc(doc(db,'config','admin')).then(s=>setAdm(s.exists())).catch(()=>setAdm(true));return onAuthStateChanged(auth,u=>{setUser(u);if(!u){setProf(undefined);setScr('')}})},[]);
+useEffect(()=>{if(!user)return;return onSnapshot(doc(db,'users',user.uid),s=>setProf(s.exists()?{...s.data(),id:s.id}:null))},[user]);
+useEffect(()=>{if(!prof)return;const u=[onSnapshot(collection(db,'teams'),s=>{const o={};s.forEach(d=>o[d.id]=d.data());setTeams(o)}),onSnapshot(collection(db,'board'),s=>{const o={};s.forEach(d=>o[d.id]=d.data());setBoard(o)})];
+if(prof.role==='student')u.push(onSnapshot(doc(db,'logs',prof.id+'_'+WK),s=>setLog(s.exists()?s.data():null)));
+else{u.push(onSnapshot(query(collection(db,'logs'),where('week','==',WK)),s=>{const o={};s.forEach(d=>o[d.data().uid]=d.data());setLogs(o)}));u.push(onSnapshot(query(collection(db,'users'),where('teamId','==',prof.teamId||'-')),s=>setMem(s.docs.map(d=>({...d.data(),id:d.id})).filter(x=>x.role==='student'))))}
+return()=>u.forEach(f=>f())},[prof&&prof.id,prof&&prof.teamId]);
+useEffect(()=>{if(log&&log.m)setM(log.m)},[log&&log.pts]);
+if(user===undefined||(user&&prof===undefined))return html`<p className="text-center text-mute pt-24">جارٍ التحميل…</p>`;
+if(!user)return html`<${Auth} adm=${adm}/>`;
+if(prof===null)return html`<div className="text-center pt-24 space-y-4"><p className="text-mute">جارٍ تجهيز حسابك…</p><${Btn} kind="s" onClick=${()=>signOut(auth)} className="mx-auto">خروج<//></div>`;
+const stu=prof.role==='student',tid=prof.teamId,team=teams[tid],bs=Object.values(board),total=bs.filter(b=>b.teamId===tid).reduce((a,b)=>a+wk(b),0);
+const nav=stu?[['home','الرئيسية','home'],['pts','نقاطي','check'],['team','فريقي','users'],['honor','لوحة الشرف','trophy'],['cert','الشهادات','award']]:[['sdash','لوحتي','shield'],['manage','الإدارة','plus'],['honor','لوحة الشرف','trophy'],['cert','الشهادات','award']];
+const cur=nav.some(x=>x[0]===scr)?scr:nav[0][0];
+const save=async()=>{try{await setDoc(doc(db,'logs',prof.id+'_'+WK),{uid:prof.id,week:WK,name:prof.name,teamId:tid,m,pts:calc(m).all,approved:false},{merge:true});say('تم الحفظ، بانتظار الاعتماد')}catch(e){say(em(e))}};
+const approve=async u=>{const L=logs[u.id],b=board[u.id]||{},weeks={...(b.weeks||{}),[WK]:L.pts},bt=writeBatch(db);bt.update(doc(db,'logs',u.id+'_'+WK),{approved:true});bt.set(doc(db,'board',u.id),{alias:u.alias,teamId:u.teamId,weeks,s:Object.values(weeks).reduce((a,x)=>a+x,0)});try{await bt.commit();say('تم الاعتماد')}catch(e){say(em(e))}};
+const body=cur==='home'?html`<${Home} prof=${prof} m=${m} log=${log} go=${setScr} team=${team}/>`:cur==='pts'?html`<${Pts} m=${m} setM=${setM} save=${save} log=${log}/>`:cur==='team'?html`<${TeamV} team=${team} total=${total}/>`:cur==='honor'?html`<${Honor} teams=${teams} board=${board} uid=${prof.id} tid=${tid}/>`:cur==='cert'?html`<${Cert} name=${stu?prof.name:''}/>`:cur==='sdash'?html`<${SupDash} team=${team} mem=${mem} logs=${logs} approve=${approve} total=${total}/>`:team?html`<${Manage} key=${tid} team=${team} tid=${tid} prof=${prof} say=${say}/>`:null;
+return html`<div className="min-h-screen pb-24"><header className="sticky top-0 z-10 bg-bg/90 backdrop-blur border-b border-line px-4 py-3 flex items-center gap-3"><b className="text-old text-lg ml-auto">🌿 رفقة القرآن</b><span className="text-xs bg-goldl text-gold rounded-full px-3 py-1">${stu?'طالبة':'مشرفة'}</span><button onClick=${()=>signOut(auth)} className="text-xs text-mute border border-line rounded-full px-3 py-1">خروج</button></header>
+<main className="max-w-2xl mx-auto p-4">${body}</main>
+<nav className="fixed bottom-0 inset-x-0 bg-card border-t border-line flex justify-around py-2">${nav.map(([k,l,i])=>html`<button key=${k} onClick=${()=>setScr(k)} className=${'flex flex-col items-center gap-0.5 text-[11px] px-2 py-1 '+(cur===k?'text-old font-bold':'text-mute')}><${Ic} n=${i}/>${l}</button>`)}</nav>
+${toast&&html`<div className="fixed bottom-20 left-1/2 -translate-x-1/2 bg-old text-white text-sm rounded-2xl px-5 py-3 shadow-lg">${toast}</div>`}</div>`}
+ReactDOM.createRoot(document.getElementById('root')).render(html`<${App}/>`);
+</script>
+</body>
+</html>
